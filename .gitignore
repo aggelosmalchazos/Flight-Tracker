@@ -1,14 +1,75 @@
-# Python
+# --- Python ----------------------------------------------------------------
 __pycache__/
 *.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Virtualenvs
 .venv/
 venv/
 env/
 
-# Cached datasets (re-downloaded automatically on first run)
-airports.dat
-countries.geojson
+# Test, lint and type-check caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
 
+# --- Node ------------------------------------------------------------------
+# Only needed if you add JS tooling; the app itself has no build step.
+node_modules/
 
-
+# --- Your data (personal; deliberately not tracked) -----------------------
+# See flight_history.example.json for the shape, and use Export to back it up.
 flight_history.json
+flight_history.json.bak.*
+flight_history.json.corrupt
+
+# Exports downloaded into the repo folder by mistake
+flight_history.csv
+flight_history.gpx
+flight_history.kml
+
+# "Save image" from the globe toolbar
+flight-globe-*.png
+
+# Your preferences: home airport, units, globe appearance
+data/settings.json
+
+# --- Cached datasets (re-downloaded automatically on first run) -----------
+data/airports.dat
+data/countries.geojson
+
+# --- Machine-specific launchers and configuration -------------------------
+# start.bat hardcodes a WSL distro and a checkout path, so it is yours rather
+# than the project's. The README shows the command to put in your own copy.
+# start.sh stays tracked: it is portable and derives its own paths.
+start.bat
+
+# Environment overrides (FLIGHT_TRACKER_PORT, FLIGHT_TRACKER_HOST, ...)
+.env
+.env.*
+
+# --- Editors and IDEs ------------------------------------------------------
+.vscode/
+.idea/
+*.sublime-workspace
+*.swp
+*.swo
+*~
+
+# --- OS cruft --------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Windows/WSL alternate data streams from downloaded files
+*:Zone.Identifier
+
+# --- Misc ------------------------------------------------------------------
+*.log
+*.orig
+*.rej

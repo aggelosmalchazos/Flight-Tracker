@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Cache the airport database
+        uses: actions/cache@v4
+        with:
+          path: data/airports.dat
+          key: airports-dat-v1
+
+      - name: Fetch the airport database if not cached
+        run: |
+          if [ ! -s data/airports.dat ]; then
+            mkdir -p data
+            curl -sSfL -o data/airports.dat \
+              https://raw.githubusercontent.com/jpatokal/openflights/master/data/airports.dat
+          fi
+
+      - name: Test
+        # The suite itself never reaches the network.
+        env:
+          FLIGHT_TRACKER_OFFLINE: '1'
+        run: pytest -q
+
+      - name: Set up Node for the frontend tests
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Test the frontend logic
+        run: node --test tests/js/
+
+      - name: Check the generated country table is up to date
+        run: |
+          curl -sSfL -o data/countries.geojson \
+            https://raw.githubusercontent.com/vasturiano/globe.gl/master/example/datasets/ne_110m_admin_0_countries.geojson
+          python tools/gen_countries.py
+          git diff --exit-code flight_tracker/countries.py

@@ -1,0 +1,47 @@
+[project]
+name = "flight-tracker"
+version = "2.0.0"
+description = "Log personal flights and visualise them on an interactive 3D globe"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "Flask>=3.0,<4.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[project.urls]
+Homepage = "https://github.com/aggelosmalchazos/Flight-Tracker"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["flight_tracker"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "C4", "RET", "PIE"]
+ignore = [
+    "E501",    # line length is handled by the formatter, not enforced here
+    "B008",
+    "RET504",  # a named result before return often reads better
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E402"]        # sys.path setup must precede imports
+"tools/*" = ["SIM115"]      # one-shot generator scripts

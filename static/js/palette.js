@@ -1,0 +1,60 @@
+/**
+ * The one place colour is defined.
+ *
+ * Previously the globe used a hardcoded blue/cyan/white scheme and the charts
+ * a separate palette, so an airline was one colour in a doughnut and nothing
+ * on the globe. Both now draw from these slots.
+ *
+ * Every set below was checked with the data-viz palette validator against the
+ * dark chart surface (#1a1a19): the six categorical slots pass the adjacent
+ * pairlist, DEP_ARR and SEAT pass all-pairs, and FREQUENCY_RAMP passes as a
+ * single-hue ordinal ramp.
+ */
+
+/** Categorical slots, in fixed order. Never cycle past the end -- fold to OTHER. */
+export const SERIES = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300'];
+export const OTHER = '#898781';
+
+/** Ordinal ramp for "how many times have I flown this route", brightening
+ *  with magnitude so more reads as more against dark imagery. */
+export const FREQUENCY_RAMP = ['#3987e5', '#86b6ef', '#cde2fb'];
+
+/** Two-slot set for the departures/arrivals stack. */
+export const DEP_ARR = ['#3987e5', '#d95926'];
+
+/** Fixed colours for entities that should never change hue between charts. */
+export const SEAT = { Window: '#3987e5', Middle: '#d95926', Aisle: '#199e70' };
+export const HAUL = { Domestic: '#3987e5', 'Short Haul': '#199e70', 'Long Haul': '#c98500' };
+export const CABIN = {
+    Economy: '#3987e5', 'Premium Economy': '#199e70',
+    Business: '#c98500', First: '#d55181',
+};
+export const MANUFACTURER = {
+    Airbus: '#3987e5', Boeing: '#d95926', Embraer: '#199e70',
+    Bombardier: '#c98500', ATR: '#d55181', Unknown: OTHER,
+};
+
+export const INK = {
+    primary: '#ffffff',
+    secondary: '#c3c2b7',
+    muted: '#898781',
+    grid: '#2c2c2a',
+    axis: '#383835',
+    surface: '#1a1a19',
+};
+
+/** Colour for categorical slot `index`, folding anything past the slots to OTHER. */
+export function slot(index) {
+    return index < SERIES.length ? SERIES[index] : OTHER;
+}
+
+/**
+ * Stable colour for a named entity: the same airline keeps its colour as
+ * other series come and go, because the index comes from a fixed ordering
+ * rather than from the entity's current rank.
+ */
+export function forNames(names) {
+    const map = new Map();
+    names.forEach((name, index) => map.set(name, name === 'Other' ? OTHER : slot(index)));
+    return map;
+}
