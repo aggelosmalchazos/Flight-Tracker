@@ -21,6 +21,7 @@ const state = {
     settings: null,
     reference: null,
     selectedId: null,
+    selectedRoute: null,
 };
 
 let globe;
@@ -72,6 +73,7 @@ function applyPayload(payload) {
         globe.setTexture(payload.settings.globe_texture);
         globe.colorMode = payload.settings.arc_color_mode;
         globe.setTerminatorVisible(payload.settings.show_day_night);
+        globe.setArcAnimation(payload.settings.arc_animation);
     }
     if (payload.flights) state.flights = payload.flights;
     if (payload.stats) state.stats = payload.stats;
@@ -105,6 +107,28 @@ function selectFlight(id, { focus = true } = {}) {
     globe.select(id);
     historyList.select(id);
     if (focus) globe.focusFlight(flight);
+}
+
+/**
+ * Clicking an arc opens the route behind it.
+ *
+ * One arc now stands for every crossing of a route, so a click filters the
+ * history to that route instead of selecting a single flight -- which is the
+ * point: it is how you get from a thick ATH-FCO line to its nine flights.
+ */
+function selectRoute(arc) {
+    if (!arc) return;
+    state.selectedRoute = arc.route;
+    historyList.setRouteFilter(arc.route);
+    globe.select(arc.ids[0]);
+    globe.focusRoute(arc);
+    switchTab('controls');
+}
+
+function clearRoute() {
+    state.selectedRoute = null;
+    state.selectedId = null;
+    globe.clearSelection();
 }
 
 async function deleteFlight(id) {
@@ -183,6 +207,10 @@ function wireShortcuts() {
         const inField = /^(INPUT|SELECT|TEXTAREA)$/.test(event.target.tagName);
         if (event.key === 'Escape') {
             if (form.editingId) form.cancelEdit();
+            else if (state.selectedRoute) {
+                historyList.setRouteFilter(null);
+                clearRoute();
+            }
             return;
         }
         if (inField || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -213,7 +241,7 @@ function wireShortcuts() {
 async function start() {
     const mount = document.getElementById('globe-mount');
     globe = new FlightGlobe(mount, {
-        onArcClick: (id) => selectFlight(id, { focus: false }),
+        onArcClick: (arc) => selectRoute(arc),
         onAirportClick: (iata) => globe.focusAirport(iata),
     });
     globe.setLegendTarget(document.getElementById('arc-legend'));
@@ -239,6 +267,7 @@ async function start() {
         onEdit: editFlight,
         onDelete: deleteFlight,
     });
+    historyList.onClearRoute = clearRoute;
     wireCardKeyboard(document.getElementById('history-list'), (id) => selectFlight(id));
 
     timeline = new Timeline({

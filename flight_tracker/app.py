@@ -26,7 +26,13 @@ from .flights import (
     enrich_all,
     find_duplicates,
 )
-from .settings import ARC_COLOR_MODES, GLOBE_TEXTURES, UNITS, SettingsStore
+from .settings import (
+    ARC_ANIMATIONS,
+    ARC_COLOR_MODES,
+    GLOBE_TEXTURES,
+    UNITS,
+    SettingsStore,
+)
 from .stats import compute as compute_stats
 from .storage import ConcurrentModification, Store
 
@@ -93,6 +99,7 @@ def create_app(history_file=None, airports_file=None, settings_file=None,
             "units": list(UNITS),
             "globe_textures": list(GLOBE_TEXTURES),
             "arc_color_modes": list(ARC_COLOR_MODES),
+            "arc_animations": list(ARC_ANIMATIONS),
             "airport_count": len(db),
         }
         return jsonify(payload)

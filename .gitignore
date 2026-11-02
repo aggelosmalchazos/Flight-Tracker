@@ -73,3 +73,6 @@ desktop.ini
 *.log
 *.orig
 *.rej
+
+# Local design previews, not part of the app
+static/_preview/

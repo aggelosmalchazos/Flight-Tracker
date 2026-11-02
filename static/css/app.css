@@ -819,3 +819,40 @@ kbd {
     border-bottom: 1px solid var(--grid);
     color: var(--ink-secondary);
 }
+
+/* --- ROUTE CHIP ---------------------------------------------------------- */
+
+/* Shown above the history list when an arc on the globe has been clicked,
+   because one arc stands for every crossing of that route. */
+.route-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(57, 135, 229, 0.12);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 8px 10px;
+    margin-top: 10px;
+    font-size: 0.8rem;
+}
+
+.route-chip button {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.76rem;
+    cursor: pointer;
+    white-space: nowrap;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.route-chip button:hover { background: rgba(57, 135, 229, 0.2); }
+
+/* A second heading inside the globe legend needs breathing room. */
+.arc-legend-title-gap { margin-top: 12px; }
+
+/* The width samples in the legend vary in height, so centre them. */
+.arc-legend-row .arc-legend-swatch { align-self: center; }

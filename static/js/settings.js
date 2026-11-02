@@ -16,6 +16,7 @@ const CONTROLS = {
     arc_color_mode: 'setting-arc-mode',
     routing_factor: 'setting-routing',
     show_day_night: 'setting-day-night',
+    arc_animation: 'setting-arc-animation',
 };
 
 export class SettingsPanel {

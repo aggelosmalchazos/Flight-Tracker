@@ -7,17 +7,39 @@
  *
  * Every set below was checked with the data-viz palette validator against the
  * dark chart surface (#1a1a19): the six categorical slots pass the adjacent
- * pairlist, DEP_ARR and SEAT pass all-pairs, and FREQUENCY_RAMP passes as a
- * single-hue ordinal ramp.
+ * pairlist, and DEP_ARR and SEAT pass all-pairs. ROUTE_HUE is a step of the
+ * validated single-hue blue ordinal ramp.
  */
 
 /** Categorical slots, in fixed order. Never cycle past the end -- fold to OTHER. */
 export const SERIES = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300'];
 export const OTHER = '#898781';
 
-/** Ordinal ramp for "how many times have I flown this route", brightening
- *  with magnitude so more reads as more against dark imagery. */
-export const FREQUENCY_RAMP = ['#3987e5', '#86b6ef', '#cde2fb'];
+/**
+ * Colour on the globe splits by what a thing *is*, not by which palette slot
+ * was next:
+ *
+ *   white   movement -- the route arcs
+ *   blue    places   -- airport dots, visited-country shading, the UI accent
+ *   amber   the sun  -- the solar terminator, and nothing else
+ *
+ * Arcs are near-white because they have to read over ocean, land, ice and
+ * cloud alike. The chart palette's blue was validated against a flat dark
+ * chart surface, which is not what the globe is; on blue ocean it washed out.
+ * How often a route was flown is carried by arc *width*, so the default view
+ * needs one colour rather than a scale.
+ */
+export const ROUTE_HUE = '#f4f4f2';
+
+/** A dimmed arc, for routes other than the selected one. */
+export const ROUTE_DIM = 'rgba(244, 244, 242, 0.16)';
+
+/**
+ * Airport dots. Distinct from the white arcs so nodes and routes stay
+ * readable as separate things, and tied to the blue of the visited-country
+ * shading, since both answer "where".
+ */
+export const AIRPORT_DOT = '#86b6ef';
 
 /** Two-slot set for the departures/arrivals stack. */
 export const DEP_ARR = ['#3987e5', '#d95926'];

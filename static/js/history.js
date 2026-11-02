@@ -21,6 +21,8 @@ export class HistoryList {
         this.flights = [];
         this.shown = PAGE_SIZE;
         this.selectedId = null;
+        this.routeFilter = null;
+        this.onClearRoute = null;
 
         filterInput.addEventListener('input', () => {
             this.shown = PAGE_SIZE;
@@ -30,6 +32,12 @@ export class HistoryList {
 
         // One listener for the whole list rather than inline handlers per card.
         container.addEventListener('click', (event) => {
+            const clear = event.target.closest('[data-action="clear-route"]');
+            if (clear) {
+                this.setRouteFilter(null);
+                if (this.onClearRoute) this.onClearRoute();
+                return;
+            }
             const action = event.target.closest('[data-action]');
             const card = event.target.closest('[data-flight-id]');
             if (!card) return;
@@ -51,6 +59,22 @@ export class HistoryList {
 
     setFlights(flights) {
         this.flights = flights;
+        // A route that no longer has any flights should not stay filtered.
+        if (this.routeFilter && !flights.some((f) => routeOf(f) === this.routeFilter)) {
+            this.routeFilter = null;
+        }
+        this.render();
+    }
+
+    /**
+     * Narrow the list to one route, as set by clicking its arc on the globe.
+     *
+     * One arc now stands for every crossing of a route, so this is how you
+     * get from "that thick line" to the nine flights behind it.
+     */
+    setRouteFilter(route) {
+        this.routeFilter = route || null;
+        this.shown = PAGE_SIZE;
         this.render();
     }
 
@@ -64,6 +88,9 @@ export class HistoryList {
     visible() {
         const query = this.filterInput.value.toLowerCase().trim();
         let list = this.flights.slice();
+        if (this.routeFilter) {
+            list = list.filter((flight) => routeOf(flight) === this.routeFilter);
+        }
         if (query) {
             const terms = query.split(/\s+/);
             list = list.filter((flight) => {
@@ -90,13 +117,26 @@ export class HistoryList {
         return list;
     }
 
+    routeChip(count) {
+        if (!this.routeFilter) return '';
+        const label = this.routeFilter.split('-').join(' \u2194 ');
+        return `
+            <div class="route-chip">
+                <span><b>${esc(label)}</b> &middot; ${number(count)}
+                    ${count === 1 ? 'flight' : 'flights'}</span>
+                <button type="button" data-action="clear-route"
+                        aria-label="Show all routes again">&times; Clear</button>
+            </div>`;
+    }
+
     render() {
         const list = this.visible();
+        const chip = this.routeChip(list.length);
         if (!list.length) {
-            this.container.innerHTML = this.flights.length
+            this.container.innerHTML = chip + (this.flights.length
                 ? '<p class="empty-state">No flights match that filter.</p>'
                 : '<p class="empty-state">No flights yet.<br>'
-                  + 'Add one above and it will appear on the globe.</p>';
+                  + 'Add one above and it will appear on the globe.</p>');
             return;
         }
 
@@ -108,7 +148,7 @@ export class HistoryList {
                            list.length - this.shown)} more
                  (${number(list.length - this.shown)} remaining)</button>`
             : '';
-        this.container.innerHTML = cards + more;
+        this.container.innerHTML = chip + cards + more;
         if (this.selectedId) this.select(this.selectedId);
     }
 
@@ -160,6 +200,11 @@ export class HistoryList {
                 ${detail ? `<div class="card-detail">${esc(detail)}</div>` : ''}
             </div>`;
     }
+}
+
+/** The unordered airport pair that identifies a route. */
+export function routeOf(flight) {
+    return [flight.dep_iata, flight.dest_iata].sort().join('-');
 }
 
 /** Enter and Space activate a card, matching native button behaviour. */

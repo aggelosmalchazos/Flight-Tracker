@@ -8,8 +8,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { boundingView, subsolarPoint, terminatorPath } from '../../static/js/globe.js';
-import { SERIES, slot, forNames, OTHER, FREQUENCY_RAMP } from '../../static/js/palette.js';
+import { FlightGlobe, aggregateRoutes, boundingView, subsolarPoint, terminatorPath }
+    from '../../static/js/globe.js';
+import { AIRPORT_DOT, SERIES, slot, forNames, OTHER, ROUTE_HUE }
+    from '../../static/js/palette.js';
 import { distance, duration, setUnits, totalDuration, esc, mass } from '../../static/js/format.js';
 
 const LAX = { lat: 33.9425, lng: -118.408 };
@@ -99,11 +101,40 @@ test('entity colours are stable and Other is reserved', () => {
     assert.equal(map.get('Other'), OTHER);
 });
 
-test('the frequency ramp is a single brightening hue', () => {
-    assert.equal(FREQUENCY_RAMP.length, 3);
-    const brightness = FREQUENCY_RAMP.map((hex) => parseInt(hex.slice(1, 3), 16)
-        + parseInt(hex.slice(3, 5), 16) + parseInt(hex.slice(5, 7), 16));
-    assert.deepEqual(brightness, [...brightness].sort((a, b) => a - b));
+test('globe colours stay distinct by role', () => {
+    // white = movement (arcs), blue = places (dots, country shading).
+    // If these ever collide, routes and airports stop reading as separate
+    // things on the globe.
+    assert.match(ROUTE_HUE, /^#[0-9a-f]{6}$/i);
+    assert.match(AIRPORT_DOT, /^#[0-9a-f]{6}$/i);
+    assert.notEqual(ROUTE_HUE.toLowerCase(), AIRPORT_DOT.toLowerCase());
+    assert.ok(!SERIES.includes(ROUTE_HUE), 'arcs must not reuse a series slot');
+});
+
+test('the arc colour is light enough to read over ocean, land and ice', () => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(ROUTE_HUE.slice(i, i + 2), 16));
+    const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+    // The previous pale blue sat at 0.67 and washed out against blue ocean.
+    assert.ok(luminance > 0.85, `luminance ${luminance.toFixed(2)}`);
+});
+
+test('arc width grows with how often a route was flown', () => {
+    const widths = [1, 2, 3, 5, 9, 40].map((n) => FlightGlobe.strokeFor(n));
+    assert.deepEqual(widths, [...widths].sort((a, b) => a - b));
+    // A one-off must stay visible, and a hub route must not become a ribbon.
+    assert.ok(widths[0] >= 0.25, `thinnest ${widths[0]}`);
+    assert.ok(widths[widths.length - 1] <= 1.6, `thickest ${widths.at(-1)}`);
+    // Nine crossings should read as clearly busier than two.
+    assert.ok(FlightGlobe.strokeFor(9) > FlightGlobe.strokeFor(2) * 1.5);
+});
+
+test('arc altitude follows distance, not repeat count', () => {
+    const short = FlightGlobe.altitudeFor(1086);   // ATH-FCO
+    const long = FlightGlobe.altitudeFor(9044);    // ATH-SIN
+    assert.ok(long > short, 'a long haul should climb higher');
+    // The old rule put the 9th ATH-FCO arc at 0.54 over an 1,086 km hop.
+    assert.ok(short < 0.2, `short hop altitude ${short}`);
+    assert.ok(FlightGlobe.altitudeFor(20000) <= 0.5);
 });
 
 test('distance formatting honours the unit setting', () => {
@@ -130,4 +161,89 @@ test('esc neutralises HTML', () => {
     assert.equal(esc('<script>x</script>'), '&lt;script&gt;x&lt;/script&gt;');
     assert.equal(esc(null), '');
     assert.equal(esc('Fish & Chips'), 'Fish &amp; Chips');
+});
+
+
+// --- route aggregation ---------------------------------------------------
+
+/** A miniature version of the shape that motivated aggregation. */
+const HISTORY = [
+    { id: 'a', dep_iata: 'ATH', dest_iata: 'FCO', distance_km: 1086, airline: 'Aegean' },
+    { id: 'b', dep_iata: 'FCO', dest_iata: 'ATH', distance_km: 1086, airline: 'Aegean' },
+    { id: 'c', dep_iata: 'ATH', dest_iata: 'FCO', distance_km: 1086, airline: 'Ryanair' },
+    { id: 'd', dep_iata: 'ATH', dest_iata: 'BCN', distance_km: 1904, airline: 'Aegean' },
+];
+
+test('aggregation collapses a route into one arc', () => {
+    const arcs = aggregateRoutes(HISTORY);
+    assert.equal(arcs.length, 2, 'two distinct routes');
+    const athFco = arcs.find((a) => a.route === 'ATH-FCO');
+    assert.equal(athFco.count, 3);
+    assert.deepEqual(athFco.ids.sort(), ['a', 'b', 'c']);
+});
+
+test('aggregation is direction-agnostic', () => {
+    // ATH->FCO and FCO->ATH are the same route flown twice.
+    const arcs = aggregateRoutes(HISTORY.slice(0, 2));
+    assert.equal(arcs.length, 1);
+    assert.equal(arcs[0].count, 2);
+    assert.equal(arcs[0].routeLabel, 'ATH \u2194 FCO');
+});
+
+test('a category splits a shared route and keeps the totals', () => {
+    const arcs = aggregateRoutes(HISTORY, (f) => f.airline);
+    const athFco = arcs.filter((a) => a.route === 'ATH-FCO');
+    assert.equal(athFco.length, 2, 'one arc per carrier');
+    assert.equal(athFco.reduce((sum, a) => sum + a.count, 0), 3);
+    assert.deepEqual(athFco.map((a) => a.category).sort(), ['Aegean', 'Ryanair']);
+});
+
+test('sibling arcs on one route get distinct offsets', () => {
+    const arcs = aggregateRoutes(HISTORY, (f) => f.airline);
+    const offsets = arcs.filter((a) => a.route === 'ATH-FCO').map((a) => a.offsetIndex);
+    assert.deepEqual(offsets.sort(), [0, 1]);
+    // A route with a single category sits at the base altitude.
+    assert.equal(arcs.find((a) => a.route === 'ATH-BCN').offsetIndex, 0);
+});
+
+test('offsets separate altitudes so sibling arcs do not coincide', () => {
+    const arcs = aggregateRoutes(HISTORY, (f) => f.airline)
+        .filter((a) => a.route === 'ATH-FCO')
+        .map((a) => FlightGlobe.altitudeFor(a.distance_km, a.offsetIndex));
+    assert.equal(new Set(arcs).size, arcs.length);
+});
+
+test('aggregation preserves geometry and distance', () => {
+    const flights = [{ id: 'x', dep_iata: 'ATH', dest_iata: 'FCO', distance_km: 1086,
+                       startLat: 37.9, startLng: 23.9, endLat: 41.8, endLng: 12.2 }];
+    const [arc] = aggregateRoutes(flights);
+    assert.equal(arc.distance_km, 1086);
+    assert.deepEqual(
+        [arc.startLat, arc.startLng, arc.endLat, arc.endLng],
+        [37.9, 23.9, 41.8, 12.2]);
+});
+
+test('aggregation of an empty history is empty', () => {
+    assert.deepEqual(aggregateRoutes([]), []);
+});
+
+test('the real shape of the problem: 25 flights, 11 routes', () => {
+    // Counts taken from the author's actual history, which is what made the
+    // stacked-arc rendering unreadable.
+    const counts = { 'ATH-FCO': 9, 'ATH-BCN': 2, 'ATH-BLQ': 2, 'ATH-VIE': 2,
+                     'ATH-MLA': 2, 'ATH-MAD': 2, 'FCO-TGD': 2, 'ATH-OTP': 1,
+                     'AGP-OTP': 1, 'AGP-VLC': 1, 'ATH-VLC': 1 };
+    const flights = [];
+    let id = 0;
+    for (const [route, n] of Object.entries(counts)) {
+        const [dep, dest] = route.split('-');
+        for (let i = 0; i < n; i += 1) {
+            flights.push({ id: `f${id += 1}`, dep_iata: dep, dest_iata: dest,
+                           distance_km: 1086 });
+        }
+    }
+    assert.equal(flights.length, 25);
+    const arcs = aggregateRoutes(flights);
+    assert.equal(arcs.length, 11, '11 arcs instead of 25');
+    assert.equal(Math.max(...arcs.map((a) => a.count)), 9);
 });
