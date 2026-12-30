@@ -64,6 +64,8 @@ def download(dataset, path, timeout=60):
     fd, tmp = tempfile.mkstemp(dir=directory, prefix=".download-")
     os.close(fd)
     try:
+        # dataset.url is one of the constants above, never user input.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(dataset.url, timeout=timeout) as response:
             data = response.read()
         if len(data) < dataset.min_size:

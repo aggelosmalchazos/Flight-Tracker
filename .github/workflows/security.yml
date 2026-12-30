@@ -52,6 +52,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Trivy only reads exact pins, from files named requirements.txt. Ours holds
+      # ranges, which it skips without failing, so resolve them (transitive
+      # packages included) into a file it can scan.
+      - name: Resolve dependencies to exact versions
+        run: |
+          python3 -m venv "$RUNNER_TEMP/deps"
+          "$RUNNER_TEMP/deps/bin/pip" install --quiet -r requirements-dev.txt
+          mkdir -p resolved
+          "$RUNNER_TEMP/deps/bin/pip" freeze | tee resolved/requirements.txt
       # v0.35.0 is the version named as safe in Aqua's advisory GHSA-69fq-xp46-6x23.
       - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
         with:
