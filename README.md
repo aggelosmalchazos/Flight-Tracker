@@ -1,5 +1,7 @@
 # Personal 3D Flight Tracker
 
+[![Security checks](https://github.com/aggelosmalchazos/Flight-Tracker/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/aggelosmalchazos/Flight-Tracker/actions/workflows/security.yml)
+
 Log flights and see them on an interactive 3D globe, with statistics derived
 from the log.
 
@@ -27,10 +29,11 @@ from the log.
   bump mapping and an atmosphere glow.
 - **A timeline scrubber.** Drag through the log by date, or press play and
   watch the network build up from the first flight to the last.
-- **Colour arcs by haul length, cabin, airline or manufacturer**, with a legend
-  that follows the choice. Colouring by airline splits a route flown with two
-  carriers into one arc each, while width keeps meaning "times flown"
-  throughout.
+- **Colour arcs by times flown, haul length, cabin, airline or manufacturer**,
+  with a legend that follows the choice. Times flown is the default, so colour
+  and width reinforce one another until another mode is chosen. Colouring by
+  airline splits a route flown with two carriers into one arc each, while width
+  keeps meaning "times flown" throughout.
 - **Visited-country shading**, matched by ISO country code.
 - **Solar terminator**, showing where it is currently day and night.
 - **Four Earth textures** (Blue Marble, night lights, daylight, dark).
@@ -171,6 +174,8 @@ node --test tests/js/        # 26 frontend logic tests
 processor.py             entry point
 flight_tracker/
   app.py                 Flask routes
+  config.py              paths and runtime configuration, all overridable
+  datasets.py            download and cache the upstream datasets
   airports.py            OpenFlights database, indexed for lookup and search
   countries.py           ISO codes and continents (generated; see tools/)
   aircraft.py            canonical types, aliases and cabin layouts

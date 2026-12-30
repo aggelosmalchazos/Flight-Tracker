@@ -1,0 +1,21 @@
+version: 2
+updates:
+  # Keeps the SHA-pinned actions in .github/workflows up to date.
+  # Review each PR before merging; do not auto-merge updates to security tooling.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Let a new release prove itself before proposing it.
+    cooldown:
+      default-days: 7
+
+  # Python runtime and dev dependencies: requirements.txt, requirements-dev.txt
+  # and pyproject.toml all live at the repository root.
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    # Let a new release prove itself before proposing it.
+    cooldown:
+      default-days: 7
