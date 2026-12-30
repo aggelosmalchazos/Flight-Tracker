@@ -62,7 +62,7 @@ jobs:
           mkdir -p resolved
           "$RUNNER_TEMP/deps/bin/pip" freeze | tee resolved/requirements.txt
       # v0.35.0 is the version named as safe in Aqua's advisory GHSA-69fq-xp46-6x23.
-      - uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
           scan-ref: .
